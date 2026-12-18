@@ -21,7 +21,7 @@ class Reservation
         // R1 : couverts entier de 1 à 50
         $c = trim($d['couverts'] ?? '');
         if (!preg_match('/^[0-9]+$/', $c) || (int) $c < 1 || (int) $c > 50) {
-            return 'R1 : le nombre de couverts doit être un entier entre 1 et 50.';
+            return 'R1 : le nombre de couverts doit etre un entier entre 1 et 50.';
         }
 
         // R1 : menu existant
@@ -31,6 +31,11 @@ class Reservation
             return 'R1 : menu inconnu.';
         }
 
+        // R2 : dates
+        $erreur = $this->verifierDates(trim($d['date_debut'] ?? ''), trim($d['date_fin'] ?? ''));
+        if ($erreur !== null) {
+            return $erreur;
+        }
         return null;
     }
 
@@ -49,5 +54,32 @@ class Reservation
             trim($d['date_fin'] ?? ''),
             $dateJour,
         ]);
+    }
+        // ============ R2 : dates ============
+
+    /** Retourne un DateTime si le texte est une vraie date AAAA-MM-JJ, sinon null. */
+    private function lireDate(string $texte): ?DateTime
+    {
+        $d = DateTime::createFromFormat('!Y-m-d', $texte);
+        return ($d !== false && $d->format('Y-m-d') === $texte) ? $d : null;
+    }
+
+    /** R2 : dates qui existent, fin pas avant debut, 5 jours au plus. */
+    private function verifierDates(string $debut, string $fin): ?string
+    {
+        $d = $this->lireDate($debut);
+        $f = $this->lireDate($fin);
+
+        if ($d === null || $f === null) {
+            return 'R2 : les dates doivent etre au format AAAA-MM-JJ et exister.';
+        }
+        if ($f < $d) {
+            return 'R2 : la date de fin ne peut pas etre avant la date de debut.';
+        }
+        $jours = (int) $d->diff($f)->format('%a') + 1;   // premier et dernier jour compris
+        if ($jours > 5) {
+            return "R2 : la duree est de 5 jours au maximum ($jours jours demandes).";
+        }
+        return null;
     }
 }
