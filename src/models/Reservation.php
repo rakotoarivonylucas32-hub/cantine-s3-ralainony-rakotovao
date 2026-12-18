@@ -50,7 +50,7 @@ class Reservation
         $debut    = $this->lireDate(trim($d['date_debut']));   
         $fin      = $this->lireDate(trim($d['date_fin']));
         $couverts = (int) $c;
-
+//R4
         $stmt = $this->pdo->prepare(
             "SELECT COALESCE(SUM(couverts), 0)
              FROM reservations
@@ -71,23 +71,33 @@ class Reservation
         return null;
     }
 
-    public function creer(array $d, string $dateJour): void
-    {
-        $stmt = $this->pdo->prepare(
-            "INSERT INTO reservations
-                (client, menu, couverts, date_debut, date_fin, statut, date_reservation, montant)
-             VALUES (?, ?, ?, ?, ?, 'confirmee', ?, 0)"
-        );
-        $stmt->execute([
-            trim($d['client']),
-            trim($d['menu']),
-            (int) trim($d['couverts']),
-            trim($d['date_debut'] ?? ''),
-            trim($d['date_fin'] ?? ''),
-            $dateJour,
-        ]);
-    }
-        // ============ R2 : dates ============
+    public function creer(array $d, string $dateJour): int
+{
+    $menu     = trim($d['menu']);
+    $couverts = (int) trim($d['couverts']);
+    $debut    = $this->lireDate(trim($d['date_debut']));
+    $fin      = $this->lireDate(trim($d['date_fin']));
+
+    $montant = $this->calculerMontant($menu, $couverts, $debut, $fin, $dateJour);
+
+    $stmt = $this->pdo->prepare(
+        "INSERT INTO reservations
+            (client, menu, couverts, date_debut, date_fin, statut, date_reservation, montant)
+         VALUES (?, ?, ?, ?, ?, 'confirmee', ?, ?)"
+    );
+    $stmt->execute([
+        trim($d['client']),
+        $menu,
+        $couverts,
+        $debut->format('Y-m-d'),
+        $fin->format('Y-m-d'),
+        $dateJour,
+        $montant,
+    ]);
+
+    return $montant;
+}
+
 
     /** Retourne un DateTime si le texte est une vraie date AAAA-MM-JJ, sinon null. */
     private function lireDate(string $texte): ?DateTime
@@ -134,4 +144,30 @@ class Reservation
         }
         return null;
     }
+
+   
+public function calculerMontant(string $menu, int $couverts, DateTime $debut, DateTime $fin, string $dateJour): int
+{
+    $stmt = $this->pdo->prepare('SELECT prix FROM menus WHERE code = ?');
+    $stmt->execute([$menu]);
+    $prix = (int) $stmt->fetchColumn();
+
+    $jours   = $debut->diff($fin)->days + 1;
+    $repas   = $couverts * $jours;
+    $montant = $repas * $prix;                       // base
+
+    // R5 : majoration express de 10 % si l'écart est de 2 à 4 jours
+    $ecart = (new DateTime($dateJour))->diff($debut)->days;
+    if ($ecart >= 2 && $ecart <= 4) {
+        $montant += intdiv($montant, 10);
+    }
+
+    // R6 : remise grand groupe de 10 % si repas >= 100
+    if ($repas >= 100) {
+        $montant -= intdiv($montant, 10);
+    }
+
+    // R7 : arrondi à la centaine supérieure
+    return intdiv($montant + 99, 100) * 100;
+}
 }
