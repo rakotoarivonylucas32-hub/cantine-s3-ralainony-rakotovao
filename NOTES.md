@@ -88,9 +88,9 @@ Cherchez une méthode avec `intdiv` ou avec `%` (le reste de la division), puis 
 
 ### Niveau 1
 
-1. 
-2. 
-3. 
+1. Les contrôles du navigateur sont uniquement du confort pour l'utilisateur. On peut les contourner de plusieurs façons
+2. Mme Hanta verrait des demandes refusées avec « capacité dépassée » alors qu'il reste de la place
+3. Les règles dépendent les unes des autres. R4 utilise les dates et le nombre de couverts, donc elle ne peut s'exécuter qu'après R1 (couverts valide) et R2 (dates valides)
 
 ### Niveau 2
 
