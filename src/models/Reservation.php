@@ -134,4 +134,45 @@ class Reservation
         }
         return null;
     }
+        // ============ R8 : annulation avec remboursement ============
+    //return boolean + message
+    public function annuler(string $id, string $dateJour): array
+    {
+        $j = $this->lireDate(trim($dateJour));
+        if ($j === null) {
+            return [false, 'R8 : la date du jour doit etre au format AAAA-MM-JJ et exister.'];
+        }
+
+        // numéro inconnu (non numérique ou absent de la table)
+        $stmt = $this->pdo->prepare('SELECT * FROM reservations WHERE id = :id');
+        $stmt->execute([':id' => preg_match('/^[0-9]+$/', $id) ? (int) $id : -1]);
+        $r = $stmt->fetch();
+        if ($r === false) {
+            return [false, "R8 : la reservation n° $id n'existe pas."];
+        }
+
+        // déjà annulée
+        if ($r['statut'] === 'annulee') {
+            return [false, "R8 : la reservation n° $id est deja annulee."];
+        }
+
+        // écart entre la date du jour et le premier jour (négatif si déjà commencée)
+        $debut = $this->lireDate($r['date_debut']);
+        $ecart = (int) $j->diff($debut)->format('%r%a');
+        if ($ecart < 0) {
+            return [false, "R8 : la reservation n° $id a deja commence, annulation impossible."];
+        }
+
+        $pourcent = $ecart >= 7 ? 100 : ($ecart >= 3 ? 50 : 0);
+        $remboursement = intdiv((int) $r['montant'] * $pourcent, 100);   // entiers seulement
+
+        $stmt = $this->pdo->prepare(
+            "UPDATE reservations
+             SET statut = 'annulee', date_annulation = :d, remboursement = :r
+             WHERE id = :id"
+        );
+        $stmt->execute([':d' => trim($dateJour), ':r' => $remboursement, ':id' => (int) $r['id']]);
+
+        return [true, "Reservation n° $id annulee. Remboursement : $remboursement Ar ($pourcent %)."];
+    }
 }
