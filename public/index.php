@@ -27,7 +27,7 @@ Flight::route('GET /', function () {
 });
 
 Flight::route('POST /reserver', function () {
-    $pdo      = Database::connexion();      // <- ici, plus de use ($pdo)
+    $pdo      = Database::connexion();
     $donnees  = Flight::request()->data->getData();
     $dateJour = '2026-03-02';
     $model    = new Reservation($pdo);

@@ -2,6 +2,8 @@
 
 class Reservation
 {
+
+ const CAPACITE = 120;
     public function __construct(private PDO $pdo) {}
 
     public function tous(): array
@@ -41,6 +43,31 @@ class Reservation
         if ($erreur !== null) {
             return $erreur;
         }
+        
+        
+        
+        
+        $debut    = $this->lireDate(trim($d['date_debut']));   
+        $fin      = $this->lireDate(trim($d['date_fin']));
+        $couverts = (int) $c;
+
+        $stmt = $this->pdo->prepare(
+            "SELECT COALESCE(SUM(couverts), 0)
+             FROM reservations
+             WHERE statut = 'confirmee'
+               AND date_debut <= ?
+               AND date_fin >= ?"
+        );
+
+        for ($j = clone $debut; $j <= $fin; $j->modify('+1 day')) {
+            $jour = $j->format('Y-m-d');
+            $stmt->execute([$jour, $jour]);
+
+            if ((int) $stmt->fetchColumn() + $couverts > self::CAPACITE) {
+                return "R4 : capacité de " . self::CAPACITE . " couverts dépassée le $jour.";
+            }
+        }
+
         return null;
     }
 
