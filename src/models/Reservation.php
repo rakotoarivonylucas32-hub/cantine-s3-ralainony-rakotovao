@@ -36,6 +36,11 @@ class Reservation
         if ($erreur !== null) {
             return $erreur;
         }
+                // R3 : delai de preparation
+        $erreur = $this->verifierDelai(trim($d['date_debut'] ?? ''), trim($d['date_jour'] ?? ''));
+        if ($erreur !== null) {
+            return $erreur;
+        }
         return null;
     }
 
@@ -79,6 +84,26 @@ class Reservation
         $jours = (int) $d->diff($f)->format('%a') + 1;   // premier et dernier jour compris
         if ($jours > 5) {
             return "R2 : la duree est de 5 jours au maximum ($jours jours demandes).";
+        }
+        return null;
+    }
+        // ============ R3 : delai de preparation ============
+
+    /** R3 : le premier jour tombe au moins 2 jours après la date du jour. */
+    private function verifierDelai(string $debut, string $dateJour): ?string
+    {
+        $d = $this->lireDate($debut);
+        $j = $this->lireDate($dateJour);
+
+        if ($j === null) {
+            return 'R3 : la date du jour doit etre au format AAAA-MM-JJ et exister.';
+        }
+        if ($d === null) {
+            return 'R3 : la date de debut est invalide.';
+        }
+        $ecart = (int) $j->diff($d)->format('%r%a');   // negatif si le debut est avant la date du jour
+        if ($ecart < 2) {
+            return "R3 : la reservation doit commencer au moins 2 jours après la date du jour (ecart actuel : $ecart jour(s)).";
         }
         return null;
     }
