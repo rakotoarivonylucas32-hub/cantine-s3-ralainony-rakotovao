@@ -4,10 +4,10 @@
 
 | | Nom et prénom | Numéro d'étudiant | Identifiant GitHub ou GitLab |
 |---|---|---|---|
-| Étudiant A | | ETU | |
-| Étudiant B | | ETU | |
+| Étudiant A|RALAINONY Ny Sariaka Mathieu | ETU5039 | mathieUwU|
+| Étudiant B |RAKOTOVAO Joyce Ritchy Armel | ETU4658 |N-joyce |
 
-Adresse du dépôt public : 
+Adresse du dépôt public : https://github.com/rakotoarivonylucas32-hub/cantine-s3-ralainony-rakotovao.git
 
 ---
 
